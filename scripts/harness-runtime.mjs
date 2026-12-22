@@ -39,10 +39,21 @@ export function resolveHarnessExecutable(kind, env = process.env, platform = pro
 }
 
 export function readHarnessCli(kind, args) {
-  return execFileSync(resolveHarnessExecutable(kind), args, {
-    encoding: 'utf8', timeout: 12000, maxBuffer: 4 * 1024 * 1024,
-    windowsHide: true, env: { ...process.env, PYTHONIOENCODING: 'utf-8' },
-  });
+  const executable = resolveHarnessExecutable(kind);
+  const env = { ...process.env, PYTHONIOENCODING: 'utf-8' };
+  // OpenCode extracts libopentui even for --version. Own only this call's files.
+  const scratch = kind === 'opencode' && process.platform === 'darwin'
+    ? fs.mkdtempSync(path.join(os.tmpdir(), 'snowball-opencode-'))
+    : null;
+  try {
+    if (scratch) env.TMPDIR = scratch + path.sep;
+    return execFileSync(executable, args, {
+      encoding: 'utf8', timeout: 12000, maxBuffer: 4 * 1024 * 1024,
+      windowsHide: true, env,
+    });
+  } finally {
+    if (scratch) fs.rmSync(scratch, { recursive: true, force: true, maxRetries: 2 });
+  }
 }
 
 export function installedHarnessVersions() {
