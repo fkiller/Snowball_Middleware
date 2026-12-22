@@ -63,11 +63,12 @@ function git(directory, args, run = exec) {
 export function verifyCheckouts(root, records, run = exec) {
   for (const record of records) {
     const dir = path.join(root, record.name);
-    const top = fs.realpathSync(git(dir, ['rev-parse', '--show-toplevel'], run));
+    // Git expands Windows 8.3 temp paths. Compare both native canonical paths.
+    const top = fs.realpathSync.native(git(dir, ['rev-parse', '--show-toplevel'], run));
     const head = git(dir, ['rev-parse', '--verify', 'HEAD^{commit}'], run);
     const dirty = git(dir, ['status', '--porcelain=v1', '--untracked-files=normal', '--ignore-submodules=none'], run);
     const remote = git(dir, ['remote', 'get-url', 'origin'], run);
-    if (top !== fs.realpathSync(dir) || head !== record.head || dirty || remote !== `https://github.com/fkiller/${record.name}.git`) throw Error(`Pinned checkout verification failed: ${record.name}`);
+    if (top !== fs.realpathSync.native(dir) || head !== record.head || dirty || remote !== `https://github.com/fkiller/${record.name}.git`) throw Error(`Pinned checkout verification failed: ${record.name}`);
   }
 }
 
